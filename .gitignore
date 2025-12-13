@@ -1,1 +1,5 @@
-/my_first_flutter_application
+.dart_tool/
+.build/
+.packages
+.pub/
+.idea/
