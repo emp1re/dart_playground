@@ -55,12 +55,3 @@ class UserAccount{
 
 }
 
-class AccountStorage{
-  static final List<UserAccount> _accounts = [];
-
-  static void addAccount(UserAccount account){
-    _accounts.add(account);
-  }
-
-  static List<UserAccount> get accounts => _accounts;
-}
