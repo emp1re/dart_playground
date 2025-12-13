@@ -1,4 +1,5 @@
 
+import 'dart:convert';
 import 'dart:io';
 import 'package:dart_playground/utils.dart';
 import 'package:intl/intl.dart';
@@ -6,7 +7,7 @@ import 'package:uuid/uuid.dart';
 import 'account.dart';
 import "client.dart" as http;
 
-void main() {
+Future<void> main() async {
   print('Hello from Dart Playground!');
 
   UserAccount user = UserAccount(
@@ -20,27 +21,49 @@ void main() {
 
   print(user.account_id);
 
-  // user.login('Admin', "1234");
-  // user.login('Vladik', "1234");
-
-  // http.Client().request(method: 'POST', url: 'http://localhost:5000/store/${user.account_id}',).then((response) {
-  //   if (response.error != null) {
-  //     print('HTTP Request failed with error.');
-  //   } else {
-  //     print('HTTP Request succeeded. User created.');
-  //   }
-  // });
-
-  http.Client().request(method: 'GET', url: 'http://localhost:5000/get/20251213-1710-8f35-8228-9ffa21476946').then((response) {
+  http.Client().request(method: 'POST', url: 'http://localhost:5000/store/${user.account_id}', body: user.toJson()).then((response) {
     if (response.error != null) {
-      print('HTTP Request failed with error.');
+      print('HTTP Request failed with error. Error: ${response.error}');
     } else {
-      final newUser = response.body as UserAccount;
+      print('HTTP Request succeeded. Code: ${response.statusCode}');
+    }
+  });
 
-      print('HTTP Request succeeded. User info:');
+  print("Fetching user from server:");
+
+  await http.Client().request(method: 'GET', url: 'http://localhost:5000/store/${user.account_id}').then((response) {
+    if (response.error != null) {
+      print('HTTP Request failed with error. Error: ${response.error}');
+    } else {
+      UserAccount newUser = UserAccount.fromJson(jsonDecode(response.body));
       newUser.displayInfo();
     }
   });
+
+
+
+  print("Fetching all users from server:");
+
+  try {
+    final response = await http.Client().request(method: 'GET', url: 'http://localhost:5000/store/');
+    if (response.error != null) {
+      print('HTTP Request failed with error. Error: ${response.error}');
+    } else {
+      // print(response.body);
+      final decoded = jsonDecode(response.body);
+
+      // print('Decoded: ${decoded}');
+      for (final userJson in decoded) {
+        final user = UserAccount.fromJson(userJson);
+        user.displayInfo();
+      }
+    }
+  } catch (e) {
+    print('Failed to fetch users: $e');
+  }
+
+
+  
 
 }
 

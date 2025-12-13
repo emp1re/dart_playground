@@ -14,11 +14,12 @@ class HttpResponse extends Client {
 
 class Client {
 
-  Future<HttpResponse> request({required String method, required String url}) async {
+  Future<HttpResponse> request({required String method, required String url, Map<String, dynamic>? body}) async {
     Response response;
     try {
-      response = await dio.request(url, options: Options(method: method.toUpperCase()));
+      response = await dio.request(url, options: Options(method: method.toUpperCase()), data: body);
   } catch (e) {
+    print('HTTP Request failed with error: $e');
     return HttpResponse(null, '', error: Error());
   }
 
