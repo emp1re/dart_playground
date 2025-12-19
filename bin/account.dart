@@ -19,6 +19,24 @@ class UserAccount{
     required this.account_id,
     });
 
+  UserAccount.fromJson(dynamic json):
+   this (
+    account_id: json['account_id'],
+    name: json['name'],
+    email: json['email'],
+    password: json['password'],
+    );
+
+  Map<String, dynamic> toJson() {
+    return {
+      'account_id': account_id,
+      'name': name,
+      'email': email,
+      'password': password,
+      'created_at': created_at,
+    };
+  }
+
   void displayInfo(){
     print('\n');
     print('\tAccount ID: $account_id');
@@ -55,12 +73,3 @@ class UserAccount{
 
 }
 
-class AccountStorage{
-  static final List<UserAccount> _accounts = [];
-
-  static void addAccount(UserAccount account){
-    _accounts.add(account);
-  }
-
-  static List<UserAccount> get accounts => _accounts;
-}

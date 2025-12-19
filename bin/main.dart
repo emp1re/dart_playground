@@ -1,54 +1,68 @@
 
+import 'dart:convert';
+import 'dart:io';
 import 'package:dart_playground/utils.dart';
 import 'package:intl/intl.dart';
-import 'battler.dart';
-import 'dart:math';
-import 'dart:io';
+import 'package:uuid/uuid.dart';
+import 'account.dart';
+import "client.dart" as http;
 
-void main() {
+Future<void> main() async {
   print('Hello from Dart Playground!');
 
-  final rand = Random();
+  UserAccount user = UserAccount(
+    name: 'John Doe', 
+    email: 'john_doe@gmail.com',
+    password: 'Password123',
+    account_id: Uuid().v8().toString(),
+    );
 
-  print('\n *** Initiate your persona: *** \n');
-  stdout.write('Enter your name: ');
-  String? name = stdin.readLineSync();
-  move();
-  Person player = Player(name ?? 'Player', [Skill.Swordsmanship], Weapon.Sword, Position(1, 1));
 
-  final List<Person> enemies = [
-    Enemy('Goblin', [Skill.Archery], Weapon.Bow, Position(0, 1)),
-    Enemy('Orc', [Skill.Swordsmanship], Weapon.Axe, Position(1, 2)),
-    Enemy('Dark Mage', [Skill.Magic], Weapon.Staff, Position(2, 1)),
-  ];
+  print(user.account_id);
 
-  final context = BattleContext(player, enemies);
-
-  print("\n*** Battle started. ***\n");
-  
-  while (player.isAlive && enemies.any((e) => e.isAlive)) {
-   
-
-    final neadrbyEnemies = context.enemies.where((e) => e.isAlive && e.position.distanceTo(context.player.position) <= 1).toList();
-    if (neadrbyEnemies.isNotEmpty) {
-        final target = neadrbyEnemies[rand.nextInt(neadrbyEnemies.length)];
-        context.player.attack(context.player.mainWeapon, target, context.log);
-        target.attack(target.mainWeapon, context.player, context.log);
+  http.Client().request(method: 'POST', url: 'http://localhost:5000/store/${user.account_id}', body: user.toJson()).then((response) {
+    if (response.error != null) {
+      print('HTTP Request failed with error. Error: ${response.error}');
+    } else {
+      print('HTTP Request succeeded. Code: ${response.statusCode}');
     }
+  });
+
+  print("Fetching user from server:");
+
+  await http.Client().request(method: 'GET', url: 'http://localhost:5000/store/${user.account_id}').then((response) {
+    if (response.error != null) {
+      print('HTTP Request failed with error. Error: ${response.error}');
+    } else {
+      UserAccount newUser = UserAccount.fromJson(jsonDecode(response.body));
+      newUser.displayInfo();
+    }
+  });
+
+
+
+  print("Fetching all users from server:");
+
+  try {
+    final response = await http.Client().request(method: 'GET', url: 'http://localhost:5000/store/');
+    if (response.error != null) {
+      print('HTTP Request failed with error. Error: ${response.error}');
+    } else {
+      // print(response.body);
+      final decoded = jsonDecode(response.body);
+
+      // print('Decoded: ${decoded}');
+      for (final userJson in decoded) {
+        final user = UserAccount.fromJson(userJson);
+        user.displayInfo();
+      }
+    }
+  } catch (e) {
+    print('Failed to fetch users: $e');
   }
 
-  context.log.show();
 
-  if (player.isAlive) {
-    print('\n*** You have defeated all enemies! ***\n');
-  } else {
-    print('\n*** You Los<e> ***\n');
-  }
-}
-
-
-void move(){
-  print('Use WASD to move. Press "q" to quit.');
+  
 
   while (true) {
     String? input = stdin.readLineSync();
