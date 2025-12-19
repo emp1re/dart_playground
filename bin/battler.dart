@@ -1,6 +1,23 @@
-enum Weapon { Axe, Sword, Bow, Staff, Dagger }
+import 'dart:math';
+
+enum Weapon {
+  sword(damage: 15, range: 1),
+  axe(damage: 18, range: 1),
+  bow(damage: 12, range: 3),
+  staff(damage: 14, range: 2),
+  dagger(damage: 8, range: 1);
+
+  final int damage;
+  final int range;
+
+  const Weapon({required this.damage, required this.range});
+}
 
 enum Skill { Archery, Swordsmanship, Magic, Stealth, Alchemy }
+
+abstract class DamageStrategy {
+  int calculateDamage(Person attacker, Person target);
+}
 
 class Damage {
   int basicDamage = 0;
@@ -9,52 +26,48 @@ class Damage {
   }
 }
 
-class PlayerDamage implements Damage {
-  final Weapon weapon;
-  int basicDamage = 10;
-
-  PlayerDamage(this.weapon) ;
-  @override
-  int calculateDamage(int level) {
-    switch (weapon) {
-      case Weapon.Sword:
-        return basicDamage + (15 * level);
-        case Weapon.Axe:
-        return basicDamage + (18 * level);
-      case Weapon.Bow:
-        return basicDamage + (12 * level);
-      case Weapon.Staff:
-        return basicDamage + (14 * level);
-      case Weapon.Dagger:
-        return basicDamage + (8 * level);
-      default:
-        return basicDamage;
-    }
-  }
-}
-
-class EnemyDamage implements Damage {
+class WeaponDamage implements DamageStrategy {
   final Weapon weapon;
   int basicDamage = 0;
 
-  EnemyDamage(this.weapon);
+  WeaponDamage(this.weapon);
 
   @override
-  int calculateDamage(int level) {
-    switch (weapon) {
-      case Weapon.Sword:
-        return basicDamage + (10 * level);
-      case Weapon.Axe:
-        return basicDamage + (12 * level);
-      case Weapon.Bow:
-        return basicDamage + (9 * level);
-      case Weapon.Staff:
-        return basicDamage + (11 * level);
-      case Weapon.Dagger:
-        return basicDamage + (6 * level);
-      default:
-        return basicDamage;
+  int calculateDamage(Person attacker, Person target) {
+    int damage = 0;
+    for (var skill in attacker.skills) {
+      damage += SkillDamage(skill).calculateDamage(attacker.level);
     }
+    damage += PersonDamage(attacker.mainWeapon).calculateDamage(attacker.level);
+    return damage;
+  }
+}
+
+
+// when health < 30% increase damage by 50%
+class BerserkerDamage implements DamageStrategy {
+  final WeaponDamage base;
+
+  BerserkerDamage(this.base);
+
+  @override
+  int calculateDamage(Person attacker, Person target) {
+    int damage = base.calculateDamage(attacker, target);
+    if (attacker.health < 30) {
+      damage = (damage * 1.5).toInt();
+    }
+    return damage;
+  }
+}
+
+class PersonDamage implements Damage {
+  final Weapon weapon;
+  int basicDamage = 1;
+
+  PersonDamage(this.weapon) ;
+  @override
+  int calculateDamage(int level) {
+    return basicDamage + weapon.damage * level;
   }
 }
 
@@ -83,25 +96,55 @@ class SkillDamage implements Damage {
   }
 }
 
-class Person {
+mixin Ability{
+  int blockChanc = 3;
+  int criticalDamageChance = 5;
+  
+
+  void blockAttack(BattleLog log) {
+    int randBlock = Random().nextInt(blockChanc);
+    if (randBlock == blockChanc - 1) {
+      log.addLog('Attack Blocked!\n');
+      return;
+    }
+  }
+
+  void criticalDamage(int damage, BattleLog log) {
+    int randCrit = Random().nextInt(criticalDamageChance);
+    if (randCrit == criticalDamageChance - 1) {
+      damage *= 2;
+      log.addLog('SHIIIIIT! THIS IS CRITICAL DAMAGE!\n');
+      return;
+    }
+  }
+}
+
+
+class Person with  Ability{
   final String name;
   final List<Skill> skills;
   final Weapon mainWeapon;
   bool isAlive = true;
   final inventar = [];
-  final int level;
+  int level;
   int _health = 100;
   final Position position;
+  int criticalDamageChance = 10;
 
   Person(this.name, this.skills, this.mainWeapon, this.level, this.position);
 
-  set takeDamage(int damage) {
+  void takeDamage(int damage, BattleLog log) {
+    blockAttack(log);
+    log.addLog('$name takes $damage damage.\n');
     _health -= damage;
+    log.addLog('$name health is now $_health.\n');
     if (_health <= 0) {
       _health = 0;
       isAlive = false;
     }
   }
+
+
 
   void attack(Weapon weapon, Person target, BattleLog log) {
   }
@@ -130,11 +173,15 @@ class Player extends Person {
 
   @override
   attack(Weapon weapon, Person target, BattleLog log) {
-    target.takeDamage = PlayerDamage(weapon).calculateDamage(level);
-    log.addLog('$name attacks ${target.name} with $weapon\n${target.name} health is now ${target.health}\n');
-    if (!target.isAlive) {
+    int damage = BerserkerDamage(WeaponDamage(weapon)).calculateDamage(this, target);
+    criticalDamage(damage, log);
+    target.takeDamage(damage, log);
 
-      log.addLog('**** Congratulations, $name your level is ${level + 1} **** \n');
+    log.addLog('$name attacks ${target.name} with $weapon\n');
+    if (!target.isAlive) {
+      criticalDamageChance -= 2;
+      level += 1;
+      log.addLog('**** Congratulations, $name your level is ${level} **** \n');
     }
   }
 }
@@ -145,7 +192,9 @@ class Enemy extends Person {
 
   @override
   attack(Weapon weapon, Person target, BattleLog log) {
-    target.takeDamage = EnemyDamage(weapon).calculateDamage(level);
+    int damage = WeaponDamage(weapon).calculateDamage(this, target);
+    target.takeDamage(damage, log);
+
     log.addLog('$name attacks ${target.name} with $weapon\n${target.name} health is now ${target.health}\n');
   }
 }
@@ -188,7 +237,7 @@ class BattleLog with Logger {
       return;
     }
     for (int i = 0; i < _actions.length; i++) {
-      printer('--- Round ${i + 1} ---\n');
+      // printer ('######## Action ${i + 1} ########');
       printer(_actions[i]);
     }
   }
@@ -228,7 +277,7 @@ class AttackAction implements Action{
   AttackAction(this.damage, this.attacker, this.target);
 
   execute() {
-    target.takeDamage = damage;
+    target.takeDamage(damage, BattleLog());
     print('${target.name} took $damage damage.');
   }
 }
