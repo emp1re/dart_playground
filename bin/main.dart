@@ -1,25 +1,34 @@
 
 import 'package:dart_playground/utils.dart';
 import 'package:intl/intl.dart';
-import 'package:uuid/uuid.dart';
-import 'account.dart';
+import 'battler.dart';
 
 void main() {
   print('Hello from Dart Playground!');
   
-  UserAccount user = UserAccount(
-    name: 'John Doe', 
-    email: 'john_doe@gmail.com',
-    password: 'Password123',
-    account_id: Uuid().v8().toString(),
-    );
+  // UserAccount user = UserAccount(
+  //   name: 'John Doe', 
+  //   email: 'john_doe@gmail.com',
+  //   password: 'Password123',
+  //   account_id: Uuid().v8().toString(),
+  //   );
 
-  user.displayInfo();
+  // user.displayInfo();
 
-  user.login('Admin', "1234");
-  user.login('Vladik', "1234");
+  // user.login('Admin', "1234");
+  // user.login('Vladik', "1234");
+
+  // 
+  Player player = Player('name', [], Weapon.Sword, 1);
+  Enemy enemy = Enemy('enemy', [], Weapon.Dagger, 1);
+
+  TurnActor turnActor = TurnActor().takeTurn(AttackAction(10, player, enemy));
+  
 
 }
+
+
+
 
 void IntlCalendar(){
   final nums = [1, 2, 3, 4, 5];
@@ -35,3 +44,4 @@ void IntlCalendar(){
     final now = DateTime.now();
     print('Current time: ${formatTime.format(now)}');
 }
+
