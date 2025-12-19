@@ -17,7 +17,6 @@ Future<void> main() async {
     account_id: Uuid().v8().toString(),
     );
 
-  user.displayInfo();
 
   print(user.account_id);
 
@@ -65,7 +64,34 @@ Future<void> main() async {
 
   
 
+  while (true) {
+    String? input = stdin.readLineSync();
+    if (input == null) continue;
+
+    switch (input.toLowerCase()) {
+      case 'w':
+        print('Move Forward');
+        break;
+      case 'a':
+        print('Move Left');
+        break;
+      case 's':
+        print('Move Back');
+        break;
+      case 'd':
+        print('Move Right');
+        break;
+      case 'q':
+        print('Exiting...');
+        return;
+      default:
+        print('Unknown command');
+    }
+  }
 }
+
+
+
 
 void IntlCalendar(){
   final nums = [1, 2, 3, 4, 5];
@@ -81,3 +107,4 @@ void IntlCalendar(){
     final now = DateTime.now();
     print('Current time: ${formatTime.format(now)}');
 }
+
