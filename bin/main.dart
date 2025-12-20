@@ -6,7 +6,8 @@ import 'package:uuid/uuid.dart';
 import 'account.dart';
 import 'battler.dart';
 import 'dart:math';
-import "client.dart" as http;
+import 'client.dart' as http;
+import 'bank.dart';
 
 Future<void> account() async {
   print('Hello from Dart Playground!');
@@ -71,11 +72,23 @@ Future<void> account() async {
 
 void main() {
   print('Hello from Dart Playground!');
+  
+  PersonalAccount Alice = PersonalAccount(1, 'Alice', "alice@example.com");
+  Alice.makeDeposit = 150.0;
+  print('Alice Balance: \$${Alice.accountBalance.toStringAsFixed(2)}');
 
+
+  BusinessAccount BobCorp = BusinessAccount(1, 'BobCorp', 'unknown');
+  print(Transactions(Alice,BobCorp).StartTransaction(100.00));
+  print(Transactions(Alice,BobCorp).StartTransaction(100.00));
+  print(Transactions(BobCorp,Alice).StartTransaction(300.00));
+  
+}
+void startGame(){
   final rand = Random();
 
   print('\n *** Initiate your persona: *** \n');
-  
+
   stdout.write('Enter your name: ');
 
   String? name = stdin.readLineSync();
